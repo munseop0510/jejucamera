@@ -161,6 +161,7 @@
     <button class="chip" id="camBtn">📷 카메라 켜기</button>
     <label class="chip">🖼 사진·영상 불러오기<input type="file" id="file" accept="video/*,image/*"></label>
     <button class="chip" id="demoBtn">🏝 데모 화면</button>
+    <button class="chip" id="rotBtn">🔃 화면 회전</button>
     <button class="chip" id="offBtn">필터 ON/OFF</button>
   </div>
 
@@ -264,6 +265,12 @@
 
   // ---- 소스 ----
   let source = 'demo', img = null, stream = null, filterOn = true, facing = 'user';
+  let userRot = null;   // null = 자동, 0/90/180/270 = 직접 지정한 회전
+  const curRot = (w, h) => {   // 자동 회전: 프레임 방향(PC 가로 / 모바일 세로)과 카메라 영상 방향이 어긋나면 90° 돌려 프레임을 꽉 활용
+    if (userRot !== null) return userRot;
+    if (!MOBILE) return h > w ? 90 : 0;
+    return (stream && w > h) ? 90 : 0;
+  };
 
   // ---- 기기 성능·해상도 ----
   const HIGH = (navigator.hardwareConcurrency || 4) >= 6 && (navigator.deviceMemory || 4) >= 4;   // 고성능 기기 여부
@@ -281,11 +288,12 @@
     const q = qualMode(), asp = PW / PH;
     const cap = kind === 'photo' ? { std: 1920, auto: HIGH ? 4096 : 3000, max: 4096 }[q] : { std: 1280, auto: HIGH ? 1920 : 1280, max: 2560 }[q];
     const n = nativeSize(); let nl = Infinity;
-    if (n) { const sa = n.w / n.h, cw = sa > asp ? n.w : n.h * asp, ch = sa > asp ? n.w / asp : n.h; nl = Math.max(cw, ch); }
+    if (n) { const r = curRot(n.w, n.h), q = r % 180 !== 0, ew = q ? n.h : n.w, eh = q ? n.w : n.h, sa = ew / eh, cw = sa > asp ? ew : eh * asp, ch = sa > asp ? ew / asp : eh; nl = Math.max(cw, ch); }
     const L = Math.max(480, Math.min(cap, nl)), even = v => Math.max(2, Math.round(v / 2) * 2);
     return asp >= 1 ? { w: even(L), h: even(L / asp) } : { w: even(L * asp), h: even(L) };
   }
   function updateQInfo() {}   // (화질 설명 문구 삭제 — 호출부 호환용)
+  $('rotBtn').onclick = () => { const n = nativeSize(), cur = n ? curRot(n.w, n.h) : (userRot || 0); userRot = (cur + 90) % 360; say(`화면 회전 ${userRot}°`, 1500); };
   vid.addEventListener('loadedmetadata', applyOrientation); vid.addEventListener('resize', applyOrientation);
   $('qual').onchange = async () => { updateQInfo(); if (stream) { try { await startCam(facing); } catch (e) {} } };
   updateQInfo();
@@ -294,6 +302,7 @@
     clearTimeout(say.t); say.t = setTimeout(() => m.style.display = 'none', ms);
   }
   function stopStream() {
+    userRot = null;
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     vid.srcObject = null; vid.removeAttribute('src');
   }
@@ -334,21 +343,23 @@
   $('offBtn').onclick = toggle;
   addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); toggle(); } });
 
-  // 원본 전체가 프레임 안에 들어오도록 맞춤(잘라내지 않음). 남는 여백은 같은 화면을 흐리게 채움
+  // 원본 전체가 프레임 안에 들어오도록 맞춤(잘라내지 않음). 남는 여백은 같은 화면을 흐리게 채움.
+  // PC에서 카메라가 세로로 들어오면 90° 돌려서 가로 프레임을 꽉 쓰고, 화면 회전 버튼으로 직접 바꿀 수도 있음
   const bgC = document.createElement('canvas'), bgx = bgC.getContext('2d');
   function drawCover(c, el, w, h, mirror) {
-    const s = Math.min(W / w, H / h), dw = w * s, dh = h * s;
-    if (Math.abs(W / H - w / h) > 0.01) {
+    const r = curRot(w, h), q = r % 180 !== 0, ew = q ? h : w, eh = q ? w : h;
+    const place = (g, gw, gh, sc) => {
+      g.save(); g.translate(gw / 2, gh / 2); if (mirror) g.scale(-1, 1); g.rotate(r * Math.PI / 180);
+      g.drawImage(el, -w * sc / 2, -h * sc / 2, w * sc, h * sc); g.restore();
+    };
+    if (Math.abs(W / H - ew / eh) > 0.01) {
       const bw = Math.max(16, Math.round(W / 16)), bh = Math.max(16, Math.round(H / 16));
       if (bgC.width !== bw || bgC.height !== bh) { bgC.width = bw; bgC.height = bh; }
-      const sc = Math.max(bw / w, bh / h);
-      bgx.save(); if (mirror) { bgx.translate(bw, 0); bgx.scale(-1, 1); }
-      bgx.drawImage(el, (bw - w * sc) / 2, (bh - h * sc) / 2, w * sc, h * sc); bgx.restore();
+      place(bgx, bw, bh, Math.max(bw / ew, bh / eh));
       c.imageSmoothingEnabled = true; c.drawImage(bgC, 0, 0, bw, bh, 0, 0, W, H);
       c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, 0, W, H);
     }
-    c.save(); if (mirror) { c.translate(W, 0); c.scale(-1, 1); }
-    c.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
+    place(c, W, H, Math.min(W / ew, H / eh));
   }
   // 제주 데모 장면: 하늘·한라산·파도·귤
   function drawDemo(t) {
