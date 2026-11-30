@@ -148,9 +148,8 @@
 
   <div class="chips ratio">
     <span class="rlabel">화면 비율</span>
-    <button class="chip rat active" data-r="auto" aria-pressed="true">원본</button>
+    <button class="chip rat active" data-r="auto" aria-pressed="true">4:3</button>
     <button class="chip rat" data-r="16:9" aria-pressed="false">16:9</button>
-    <button class="chip rat" data-r="4:3" aria-pressed="false">4:3</button>
   </div>
 
   <div class="chips">
@@ -202,7 +201,7 @@
     || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))                                   // 아이패드
     || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 1024);        // '데스크톱 사이트' 모드 등
   // 화면 비율: PC는 가로(16:9 / 4:3), 모바일은 세로(9:16 / 3:4). 기본은 4:3
-  // 프레임 비율: '원본'(기본) = 카메라 비율 그대로(레터박스·잘림 없음), 16:9 / 4:3 = 선택한 비율로 꽉 채움
+  // 프레임 비율: 4:3 버튼(기본) = 카메라 원본 그대로(PC 가로 4:3 / 모바일 세로 3:4, 레터박스·잘림 없음), 16:9 버튼 = 그 원본에서 16:9(모바일 9:16)로 잘라 꽉 채움
   let ratio = 'auto';
   function dimsFor(r) {
     const n = nativeSize(), long = MOBILE ? 720 : 800;
