@@ -281,7 +281,7 @@
     const q = qualMode(), asp = PW / PH;
     const cap = kind === 'photo' ? { std: 1920, auto: HIGH ? 4096 : 3000, max: 4096 }[q] : { std: 1280, auto: HIGH ? 1920 : 1280, max: 2560 }[q];
     const n = nativeSize(); let nl = Infinity;
-    if (n) { const sa = n.w / n.h, cw = sa > asp ? n.h * asp : n.w, ch = sa > asp ? n.h : n.w / asp; nl = Math.max(cw, ch); }
+    if (n) { const sa = n.w / n.h, cw = sa > asp ? n.w : n.h * asp, ch = sa > asp ? n.w / asp : n.h; nl = Math.max(cw, ch); }
     const L = Math.max(480, Math.min(cap, nl)), even = v => Math.max(2, Math.round(v / 2) * 2);
     return asp >= 1 ? { w: even(L), h: even(L / asp) } : { w: even(L * asp), h: even(L) };
   }
@@ -330,8 +330,19 @@
   $('offBtn').onclick = toggle;
   addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); toggle(); } });
 
+  // 카메라에 담긴 전체가 프레임 안에 들어오도록 맞춤(잘라내지 않음). 남는 여백은 같은 화면을 흐리게 채움
+  const bgC = document.createElement('canvas'), bgx = bgC.getContext('2d');
   function drawCover(c, el, w, h, mirror) {
-    const s = Math.max(W / w, H / h), dw = w * s, dh = h * s;
+    const s = Math.min(W / w, H / h), dw = w * s, dh = h * s;
+    if (Math.abs(W / H - w / h) > 0.01) {
+      const bw = Math.max(16, Math.round(W / 16)), bh = Math.max(16, Math.round(H / 16));
+      if (bgC.width !== bw || bgC.height !== bh) { bgC.width = bw; bgC.height = bh; }
+      const sc = Math.max(bw / w, bh / h);
+      bgx.save(); if (mirror) { bgx.translate(bw, 0); bgx.scale(-1, 1); }
+      bgx.drawImage(el, (bw - w * sc) / 2, (bh - h * sc) / 2, w * sc, h * sc); bgx.restore();
+      c.imageSmoothingEnabled = true; c.drawImage(bgC, 0, 0, bw, bh, 0, 0, W, H);
+      c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, 0, W, H);
+    }
     c.save(); if (mirror) { c.translate(W, 0); c.scale(-1, 1); }
     c.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
   }
