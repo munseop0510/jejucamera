@@ -148,8 +148,9 @@
 
   <div class="chips ratio">
     <span class="rlabel">화면 비율</span>
+    <button class="chip rat active" data-r="auto" aria-pressed="true">원본</button>
     <button class="chip rat" data-r="16:9" aria-pressed="false">16:9</button>
-    <button class="chip rat active" data-r="4:3" aria-pressed="true">4:3</button>
+    <button class="chip rat" data-r="4:3" aria-pressed="false">4:3</button>
   </div>
 
   <div class="chips">
@@ -201,10 +202,14 @@
     || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))                                   // 아이패드
     || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 1024);        // '데스크톱 사이트' 모드 등
   // 화면 비율: PC는 가로(16:9 / 4:3), 모바일은 세로(9:16 / 3:4). 기본은 4:3
-  const DIMS_P = { '4:3': [540, 720], '16:9': [405, 720] }, DIMS_L = { '4:3': [800, 600], '16:9': [960, 540] };
-  let portrait = MOBILE;                                   // 모바일은 세로, PC는 가로
-  const dimsFor = r => (portrait ? DIMS_P : DIMS_L)[r];
-  let ratio = '4:3', [PW, PH] = dimsFor(ratio);
+  // 프레임 비율: '원본'(기본) = 카메라 비율 그대로(레터박스·잘림 없음), 16:9 / 4:3 = 선택한 비율로 꽉 채움
+  let ratio = 'auto';
+  function dimsFor(r) {
+    const n = nativeSize(), long = MOBILE ? 720 : 800;
+    const asp = r === '16:9' ? (MOBILE ? 9 / 16 : 16 / 9) : r === '4:3' ? (MOBILE ? 3 / 4 : 4 / 3) : (n ? n.w / n.h : (MOBILE ? 3 / 4 : 4 / 3));
+    return asp >= 1 ? [long, Math.round(long / asp)] : [Math.round(long * asp), long];
+  }
+  let [PW, PH] = MOBILE ? [540, 720] : [800, 600];   // 시작 크기(카메라를 켜면 원본 비율로 바뀜)
   out.width = PW; out.height = PH;
   let W = PW, H = PH;
   const setCss = () => {
@@ -234,8 +239,9 @@
   // 카메라(또는 불러온 파일)가 세로 원본이면 촬영 방향도 세로로 맞춰, 가로로 잘라 내며 해상도가 줄어드는 일을 막음
   function applyOrientation() {
     if (recording) return;
-    const n = nativeSize(), want = MOBILE || !!(n && n.h > n.w);
-    if (want !== portrait) { portrait = want; setAspect(ratio); }
+    if (ratio !== 'auto') return;
+    const d = dimsFor('auto');
+    if (d[0] !== PW || d[1] !== PH) setAspect('auto');
   }
 
   // ---- 설정 값 (목표값 P → 화면 반영값 S 가 부드럽게 따라감) ----
@@ -282,7 +288,7 @@
     const q = qualMode(), asp = PW / PH;
     const cap = kind === 'photo' ? { std: 1920, auto: HIGH ? 4096 : 3000, max: 4096 }[q] : { std: 1280, auto: HIGH ? 1920 : 1280, max: 2560 }[q];
     const n = nativeSize(); let nl = Infinity;
-    if (n) { const sa = n.w / n.h, cw = sa > asp ? n.w : n.h * asp, ch = sa > asp ? n.w / asp : n.h; nl = Math.max(cw, ch); }
+    if (n) { const sa = n.w / n.h, cw = ratio === 'auto' ? (sa > asp ? n.w : n.h * asp) : (sa > asp ? n.h * asp : n.w), ch = ratio === 'auto' ? (sa > asp ? n.w / asp : n.h) : (sa > asp ? n.h : n.w / asp); nl = Math.max(cw, ch); }
     const L = Math.max(480, Math.min(cap, nl)), even = v => Math.max(2, Math.round(v / 2) * 2);
     return asp >= 1 ? { w: even(L), h: even(L / asp) } : { w: even(L * asp), h: even(L) };
   }
@@ -314,7 +320,7 @@
     source = 'video';
     const st = stream.getVideoTracks()[0].getSettings();
     $('badge').textContent = (facing === 'user' ? '📷 전면 카메라' : '📷 후면 카메라') + (st.width ? ` · ${st.width}×${st.height}` : '');
-    updateQInfo();
+    updateQInfo(); applyOrientation();
   }
   const camFail = () => say('이 환경에서는 카메라를 열 수 없어요. 파일로 열었다면 https 주소로 올려 열어 보세요. 아니면 「사진·영상 불러오기」를 이용하세요.', 6500);
   $('camBtn').onclick = async () => { try { await startCam(facing); } catch (e) { camFail(); } };
@@ -338,8 +344,8 @@
   // 카메라에 담긴 전체가 프레임 안에 들어오도록 맞춤(잘라내지 않음). 남는 여백은 같은 화면을 흐리게 채움
   const bgC = document.createElement('canvas'), bgx = bgC.getContext('2d');
   function drawCover(c, el, w, h, mirror) {
-    const s = Math.min(W / w, H / h), dw = w * s, dh = h * s;
-    if (Math.abs(W / H - w / h) > 0.01) {
+    const fit = ratio === 'auto', s = (fit ? Math.min : Math.max)(W / w, H / h), dw = w * s, dh = h * s;
+    if (fit && Math.abs(W / H - w / h) > 0.01) {
       const bw = Math.max(16, Math.round(W / 16)), bh = Math.max(16, Math.round(H / 16));
       if (bgC.width !== bw || bgC.height !== bh) { bgC.width = bw; bgC.height = bh; }
       const sc = Math.max(bw / w, bh / h);
