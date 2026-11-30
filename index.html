@@ -174,7 +174,7 @@
       <div class="ctl"><label>프레임 끊김 <b id="vStut"></b></label><input type="range" id="stut" min="0" max="100"></div>
       <div class="ctl"><label>뽀얀 보정 <b id="vTint"></b></label><input type="range" id="tint" min="0" max="100"></div>
       <div class="ctl"><label>누런기 제거 <b id="vWb"></b></label><input type="range" id="wb" min="0" max="100"></div>
-      <div class="ctl"><label>저장 화질 (사진·영상)</label><select id="qual"><option value="auto">자동 · 기기에 맞게</option><option value="max">최고 화질</option><option value="std">표준 (용량 작게)</option></select></div>
+      <div class="ctl"><label>저장 화질 (사진·영상)</label><select id="qual"><option value="max" selected>최고 화질</option><option value="std">표준 (용량 작게)</option></select></div>
     </div>
   </details>
 
@@ -271,10 +271,9 @@
   let source = 'demo', img = null, stream = null, filterOn = true, facing = 'user';
 
   // ---- 기기 성능·해상도 ----
-  const HIGH = (navigator.hardwareConcurrency || 4) >= 6 && (navigator.deviceMemory || 4) >= 4;   // 고성능 기기 여부
   const qualMode = () => $('qual').value;
   function camIdeal() {   // 4:3(센서 기본 비율)을 우선 요청: 9:16·16:9로 잘려 받으면 시야가 좁아져 얼굴만 크게 보임
-    const q = qualMode(), long = q === 'std' ? 1920 : q === 'max' ? 3840 : (HIGH ? 3840 : 1920), short = Math.round(long * 3 / 4);
+    const q = qualMode(), long = q === 'std' ? 1920 : 3840, short = Math.round(long * 3 / 4);
     return MOBILE ? { width: { ideal: short }, height: { ideal: long }, aspectRatio: { ideal: 3 / 4 } }
                   : { width: { ideal: long }, height: { ideal: short }, aspectRatio: { ideal: 4 / 3 } };
   }
@@ -285,7 +284,7 @@
   }
   function targetDims(kind) {   // 화면 비율 그대로, 원본 해상도를 넘지 않는 범위에서 저장 크기 결정
     const q = qualMode(), asp = PW / PH;
-    const cap = kind === 'photo' ? { std: 1920, auto: HIGH ? 4096 : 3000, max: 4096 }[q] : { std: 1280, auto: HIGH ? 1920 : 1280, max: 2560 }[q];
+    const cap = kind === 'photo' ? { std: 1920, max: 4096 }[q] : { std: 1280, max: 2560 }[q];
     const n = nativeSize(); let nl = Infinity;
     if (n) { const sa = n.w / n.h, cw = ratio === 'auto' ? (sa > asp ? n.w : n.h * asp) : (sa > asp ? n.h * asp : n.w), ch = ratio === 'auto' ? (sa > asp ? n.w / asp : n.h) : (sa > asp ? n.h : n.w / asp); nl = Math.max(cw, ch); }
     const L = Math.max(480, Math.min(cap, nl)), even = v => Math.max(2, Math.round(v / 2) * 2);
