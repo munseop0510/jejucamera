@@ -272,7 +272,7 @@
   let source = 'demo', img = null, stream = null, filterOn = true, facing = 'user';
   let userRot = null;   // null = 자동, 0/90/180/270 = 직접 지정한 회전
   // 모바일은 세로 프레임이므로, 카메라가 가로 영상으로 들어오면 90° 돌려 세로로 맞춤 (어긋나면 🔃 화면 회전 버튼으로 조정)
-  const curRot = (w, h) => userRot !== null ? userRot : (MOBILE && stream && w > h ? 90 : 0);
+  const curRot = (w, h) => userRot !== null ? userRot : (MOBILE && stream && w > h ? (facing === 'user' ? 270 : 90) : 0);   // 센서 방향: 후면 +90°, 전면 −90°
 
   // ---- 기기 성능·해상도 ----
   const HIGH = (navigator.hardwareConcurrency || 4) >= 6 && (navigator.deviceMemory || 4) >= 4;   // 고성능 기기 여부
