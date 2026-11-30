@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주에 취하다 · 만취 카메라</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  :root{
+    --sea:#1fa8a6; --sea-d:#0e6e76; --sea-l:#d8f3f1;
+    --sand:#fbf6ea; --sand-d:#f0e6cf;
+    --basalt:#2b2f33; --mute:#6b7378;
+    --tang:#ff9a1f; --tang-d:#e07a00; --canola:#ffd23f; --camellia:#d6336c;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--sand)}
+  body{margin:0;color:var(--basalt);font-family:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+    background:linear-gradient(180deg,var(--sea-l) 0,var(--sand) 340px,var(--sand) 100%);min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:0 14px 40px}
+
+  /* ---------- 헤더 ---------- */
+  header{position:relative;margin:0 -14px;overflow:hidden}
+  header svg{display:block;width:100%;height:auto}
+  .title{position:absolute;left:0;right:0;top:14px;text-align:center;pointer-events:none}
+  .title h1{margin:0;font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;font-size:clamp(26px,7vw,38px);color:#fff;
+    text-shadow:0 2px 0 var(--sea-d),0 4px 10px rgba(14,110,118,.35);letter-spacing:-.5px}
+  .title p{margin:2px 0 0;font-size:13px;color:#fff;font-weight:500;text-shadow:0 1px 6px rgba(14,110,118,.6)}
+
+  /* ---------- 폴라로이드 스테이지 ---------- */
+  .polaroid{position:relative;margin:-26px auto 0;background:#fff;border-radius:18px;padding:10px 10px 12px;
+    box-shadow:0 10px 30px rgba(14,110,118,.22),0 2px 6px rgba(0,0,0,.08);width:min(100%,calc(var(--pw,800px) + 20px),calc(68vh * var(--ar,1.333) + 20px))}
+  .polaroid::before{content:"";position:absolute;top:-10px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-2deg);
+    background:rgba(255,210,63,.75);border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .stage{position:relative;border-radius:12px;overflow:hidden;background:#0b3a40;line-height:0}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:var(--ar,1.333)}
+  video{display:none}
+  .badge{position:absolute;top:8px;left:8px;background:rgba(14,110,118,.78);color:#fff;padding:4px 11px;border-radius:99px;font-size:12px;line-height:1.4}
+  .msg{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(43,47,51,.88);color:#fff;padding:9px 13px;border-radius:12px;font-size:13px;line-height:1.5;display:none}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .4s}
+  .flash.go{opacity:.9;transition:none}
+  .cap{font-family:"Jua",sans-serif;text-align:center;color:var(--sea-d);font-size:15px;margin-top:9px;line-height:1.2}
+
+  /* ---------- 촬영 바 ---------- */
+  .bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:20px 6px 6px}
+  .side{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .side small,.mid small{font-size:11.5px;color:var(--mute)}
+  .round{width:56px;height:56px;border-radius:50%;border:none;background:#fff;color:var(--sea-d);font-size:22px;cursor:pointer;
+    box-shadow:0 3px 10px rgba(14,110,118,.2);display:grid;place-items:center;transition:transform .12s}
+  .round:active{transform:scale(.92)}
+  .round.rec{color:var(--camellia)}
+  .round.rec.on{background:var(--camellia);color:#fff;animation:pulse 1.1s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 10px rgba(214,51,108,.18)}}
+  .mid{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .shutter{width:82px;height:82px;border-radius:50%;border:5px solid var(--tang);background:#fff;cursor:pointer;padding:0;
+    display:grid;place-items:center;box-shadow:0 6px 16px rgba(255,154,31,.4);transition:transform .12s}
+  .shutter i{display:block;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffc15e,var(--tang) 60%,var(--tang-d))}
+  .shutter:active{transform:scale(.93)}
+  .recbtn-label{font-variant-numeric:tabular-nums}
+
+  /* ---------- 칩 ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 0}
+  .chip,label.chip{background:#fff;color:var(--sea-d);border:1.5px solid var(--sea-l);border-radius:99px;padding:9px 15px;font-size:13.5px;
+    font-family:inherit;font-weight:500;cursor:pointer;box-shadow:0 1px 4px rgba(14,110,118,.08)}
+  .chip:active,label.chip:active{transform:scale(.96)}
+  .chip.pre.active,.chip.rat.active{background:var(--sea);color:#fff;border-color:var(--sea)}
+  .rlabel{align-self:center;font-size:13px;font-weight:500;color:var(--mute);margin-right:2px}
+  .chip.off{background:var(--basalt);color:#fff;border-color:var(--basalt)}
+  input[type=file]{display:none}
+  .sec{font-family:"Jua",sans-serif;font-size:15px;color:var(--sea-d);text-align:center;margin:22px 0 8px}
+
+  /* ---------- 효과 패널 ---------- */
+  details.panel{background:var(--card);border-radius:18px;margin-top:20px;box-shadow:0 4px 16px rgba(14,110,118,.1);border:1px solid var(--sea-l)}
+  details.panel summary{list-style:none;cursor:pointer;padding:14px 16px;font-family:"Jua",sans-serif;font-size:16px;color:var(--sea-d);display:flex;justify-content:space-between;align-items:center}
+  details.panel summary::-webkit-details-marker{display:none}
+  details.panel summary::after{content:"▾";transition:transform .2s}
+  details.panel[open] summary::after{transform:rotate(180deg)}
+  .grid{padding:2px 16px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 22px}
+  .ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:6px}
+  .ctl b{color:var(--basalt);font-weight:700}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:8px;background:linear-gradient(90deg,var(--sea-l),var(--sea));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--tang);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--tang);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+
+  /* ---------- 갤러리 ---------- */
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .item{background:#fff;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 3px 12px rgba(14,110,118,.14)}
+  .item img,.item video{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#0b3a40}
+  .item .acts{display:flex;gap:6px;padding:8px}
+  .item .acts button{flex:1;padding:9px 4px;font-size:13px;border-radius:10px;border:1.5px solid var(--sea-l);background:#fff;color:var(--sea-d);font-family:inherit;font-weight:500;cursor:pointer}
+  .item .acts button.primary{background:var(--sea);border-color:var(--sea);color:#fff}
+  .item .tag{position:absolute;top:7px;left:7px;background:rgba(14,110,118,.8);color:#fff;font-size:11px;padding:2px 9px;border-radius:99px}
+  .item .del{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;border-radius:50%;background:rgba(43,47,51,.65);border:none;color:#fff;cursor:pointer}
+  .ctl select{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--sea-l);background:#fff;color:var(--basalt);font-family:inherit;font-size:14px}
+  .qinfo{display:block;margin-top:6px;font-size:12px;color:var(--mute);line-height:1.5}
+  .note{font-size:12px;color:var(--mute);text-align:center;margin:3px 0 10px}
+  .tip{font-size:12px;color:var(--mute);text-align:center;line-height:1.7;margin-top:26px}
+  footer{margin-top:10px;text-align:center;font-family:"Jua",sans-serif;color:var(--sea-d);font-size:14px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <svg viewBox="0 0 640 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37bdb9"/><stop offset=".65" stop-color="#bfeee9"/><stop offset="1" stop-color="#fff1cf"/></linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fa8a6"/><stop offset="1" stop-color="#0e6e76"/></linearGradient>
+    </defs>
+    <rect width="640" height="190" fill="url(#sk)"/>
+    <circle cx="520" cy="86" r="26" fill="#ffd23f"/><circle cx="520" cy="86" r="40" fill="#ffd23f" opacity=".22"/>
+    <g fill="#fff" opacity=".85"><ellipse cx="110" cy="70" rx="38" ry="9"/><ellipse cx="140" cy="62" rx="26" ry="8"/><ellipse cx="400" cy="52" rx="34" ry="8"/></g>
+    <!-- 한라산 -->
+    <path d="M60 140 C150 130 190 98 250 92 C275 90 300 90 330 92 C390 98 440 128 560 140 Z" fill="#5f8f7a"/>
+    <path d="M200 116 C240 100 262 96 290 96 C320 96 345 100 390 120 C340 112 250 110 200 116Z" fill="#4a7765" opacity=".7"/>
+    <!-- 유채꽃 -->
+    <g fill="#ffd23f"><circle cx="40" cy="146" r="4"/><circle cx="58" cy="150" r="4"/><circle cx="76" cy="144" r="4"/><circle cx="94" cy="149" r="4"/><circle cx="112" cy="145" r="4"/></g>
+    <!-- 바다 -->
+    <path d="M0 140 C60 132 120 148 180 140 C240 132 300 148 360 140 C420 132 480 148 540 140 C580 134 610 142 640 140 V190 H0Z" fill="url(#sea)"/>
+    <path d="M0 158 C50 152 100 164 160 158 C220 152 270 164 330 158 C390 152 440 164 500 158 C560 152 600 164 640 158" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none"/>
+    <path d="M0 174 C60 168 110 180 170 174 C230 168 290 180 350 174 C410 168 470 180 530 174 C580 168 610 178 640 174" stroke="#fff" stroke-opacity=".3" stroke-width="3" fill="none"/>
+    <!-- 귤 -->
+    <g transform="translate(70 150)"><circle r="13" fill="#ff9a1f"/><circle cx="-4" cy="-4" r="4" fill="#ffc15e" opacity=".8"/><path d="M0 -13 q6 -9 14 -6 q-4 8 -14 6z" fill="#3a9d5d"/></g>
+    <g transform="translate(110 162)"><circle r="10" fill="#ff9a1f"/><path d="M0 -10 q5 -7 11 -5 q-3 6 -11 5z" fill="#3a9d5d"/></g>
+  </svg>
+  <div class="title"><h1>🍊 제주에 취하다</h1><p>바람·안개·파도에 흔들리는 만취 카메라</p></div>
+</header>
+
+<main>
+  <div class="polaroid">
+    <div class="stage">
+      <canvas id="out" width="800" height="600"></canvas>
+      <video id="vid" playsinline muted></video>
+      <div class="flash" id="flash"></div>
+      <div class="badge" id="badge">데모 화면</div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="cap" id="cap">오늘의 제주, 한 잔 걸친 시선</div>
+  </div>
+
+  <div class="bar">
+    <div class="side"><button class="round" id="flipBtn" aria-label="전면 후면 카메라 전환">🔄</button><small>전·후면</small></div>
+    <div class="mid"><button class="shutter" id="snapBtn" aria-label="사진 촬영"><i></i></button><small>사진 촬영</small></div>
+    <div class="side"><button class="round rec" id="recBtn" aria-label="녹화">⏺</button><small class="recbtn-label" id="recLabel">녹화</small></div>
+  </div>
+
+  <div class="chips ratio">
+    <span class="rlabel">화면 비율</span>
+    <button class="chip rat" data-r="16:9" aria-pressed="false">16:9</button>
+    <button class="chip rat active" data-r="4:3" aria-pressed="true">4:3</button>
+  </div>
+
+  <div class="chips">
+    <button class="chip pre" data-p="tipsy">🥴 알딸딸</button>
+    <button class="chip pre" data-p="drunk">😵‍💫 비틀비틀</button>
+    <button class="chip pre" data-p="blackout">🎞 필름끊김</button>
+  </div>
+  <div class="chips">
+    <button class="chip" id="camBtn">📷 카메라 켜기</button>
+    <label class="chip">🖼 사진·영상 불러오기<input type="file" id="file" accept="video/*,image/*"></label>
+    <button class="chip" id="demoBtn">🏝 데모 화면</button>
+    <button class="chip" id="offBtn">필터 ON/OFF</button>
+  </div>
+
+  <details class="panel" open>
+    <summary>⚙️ 효과 조절</summary>
+    <div class="grid">
+      <div class="ctl"><label>화면 흐림 <b id="vBlur"></b></label><input type="range" id="blur" min="0" max="100"></div>
+      <div class="ctl"><label>겹쳐 보임 (복시) <b id="vDouble"></b></label><input type="range" id="dbl" min="0" max="100"></div>
+      <div class="ctl"><label>잔상 <b id="vTrail"></b></label><input type="range" id="trail" min="0" max="100"></div>
+      <div class="ctl"><label>화면 흔들림 <b id="vSway"></b></label><input type="range" id="sway" min="0" max="100"></div>
+      <div class="ctl"><label>프레임 끊김 <b id="vStut"></b></label><input type="range" id="stut" min="0" max="100"></div>
+      <div class="ctl"><label>뽀얀 보정 <b id="vTint"></b></label><input type="range" id="tint" min="0" max="100"></div>
+      <div class="ctl"><label>누런기 제거 <b id="vWb"></b></label><input type="range" id="wb" min="0" max="100"></div>
+      <div class="ctl"><label>저장 화질 (사진·영상)</label><select id="qual"><option value="auto">자동 · 기기에 맞게</option><option value="max">최고 화질</option><option value="std">표준 (용량 작게)</option></select></div>
+    </div>
+  </details>
+
+  <section id="galleryWrap" style="display:none">
+    <h2 class="sec">📁 오늘 찍은 제주</h2>
+    <p class="note">이 페이지를 닫으면 사라져요. 마음에 드는 건 꼭 저장하세요!</p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <p class="tip">카메라 영상은 이 기기 안에서만 처리되며 어디에도 전송·저장되지 않습니다.<br>
+  카메라가 막히는 환경에서는 「사진·영상 불러오기」나 「데모 화면」으로 시연할 수 있어요.</p>
+  <footer>🍊 혼저옵서예 · 제주에서 만나요</footer>
+</main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const out = $('out'), ctx = out.getContext('2d');
+  const vid = $('vid');
+
+  // 미리보기는 가벼운 해상도로(부드러움), 저장할 때만 기기에 맞는 고해상도로 다시 그림
+  const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.userAgentData && navigator.userAgentData.mobile === true)
+    || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))                                   // 아이패드
+    || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 1024);        // '데스크톱 사이트' 모드 등
+  // 화면 비율: PC는 가로(16:9 / 4:3), 모바일은 세로(9:16 / 3:4). 기본은 4:3
+  const DIMS_P = { '4:3': [540, 720], '16:9': [405, 720] }, DIMS_L = { '4:3': [800, 600], '16:9': [960, 540] };
+  let portrait = MOBILE;                                   // 모바일은 세로, PC는 가로
+  const dimsFor = r => (portrait ? DIMS_P : DIMS_L)[r];
+  let ratio = '4:3', [PW, PH] = dimsFor(ratio);
+  out.width = PW; out.height = PH;
+  let W = PW, H = PH;
+  const setCss = () => {
+    document.documentElement.style.setProperty('--ar', PW / PH);
+    document.documentElement.style.setProperty('--pw', PW + 'px');
+  };
+  setCss();
+  const smooth = c => { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; return c; };
+  smooth(ctx);
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, smooth(c.getContext('2d'))]; };
+  let [raw, rctx] = mk(W, H), [frozen, frozenCtx] = mk(W, H), [shown, sctx] = mk(W, H), [trail, tctx] = mk(W, H), [sm, smctx] = mk(W, H);
+  function setSize(w, h) {
+    if (w === W && h === H) return;
+    const oT = trail, oF = frozen;
+    [raw, rctx] = mk(w, h); [frozen, frozenCtx] = mk(w, h); [shown, sctx] = mk(w, h); [trail, tctx] = mk(w, h); [sm, smctx] = mk(w, h);
+    tctx.drawImage(oT, 0, 0, w, h); frozenCtx.drawImage(oF, 0, 0, w, h);   // 잔상·멈춘 화면을 이어받아 끊기지 않게
+    out.width = w; out.height = h; smooth(ctx);
+    W = w; H = h;
+  }
+  function setAspect(r) {
+    if (recording) { say('녹화 중에는 비율을 바꿀 수 없어요.', 2500); return; }
+    ratio = r; [PW, PH] = dimsFor(r); setCss(); setSize(PW, PH);
+    document.querySelectorAll('[data-r]').forEach(b => { const on = b.dataset.r === r; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+    updateQInfo();
+  }
+  document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => setAspect(b.dataset.r)));
+  // 카메라(또는 불러온 파일)가 세로 원본이면 촬영 방향도 세로로 맞춰, 가로로 잘라 내며 해상도가 줄어드는 일을 막음
+  function applyOrientation() {
+    if (recording) return;
+    const n = nativeSize(), want = MOBILE || !!(n && n.h > n.w);
+    if (want !== portrait) { portrait = want; setAspect(ratio); }
+  }
+
+  // ---- 설정 값 (목표값 P → 화면 반영값 S 가 부드럽게 따라감) ----
+  const P = { blur: 55, dbl: 45, trail: 45, sway: 45, stut: 35, tint: 55, wb: 65 };
+  const S = Object.assign({}, P);
+  const presets = {
+    tipsy:    { blur: 25, dbl: 25, trail: 25, sway: 25, stut: 10, tint: 40 },
+    drunk:    { blur: 55, dbl: 45, trail: 45, sway: 45, stut: 35, tint: 55 },
+    blackout: { blur: 90, dbl: 80, trail: 75, sway: 80, stut: 70, tint: 70 }
+  };
+  const lbl = { blur: 'vBlur', dbl: 'vDouble', trail: 'vTrail', sway: 'vSway', stut: 'vStut', tint: 'vTint', wb: 'vWb' };
+  const caps = { tipsy: '알딸딸~ 기분 좋게 한 잔', drunk: '비틀비틀, 세상이 흔들려요', blackout: '필름끊김… 기억이 안 나요' };
+  function markActive() {   // 현재 값이 어떤 프리셋과 같을 때만 그 버튼을 강조
+    const keys = ['blur', 'dbl', 'trail', 'sway', 'stut', 'tint'];
+    document.querySelectorAll('[data-p]').forEach(b => {
+      const on = keys.every(k => P[k] === presets[b.dataset.p][k]);
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+    });
+  }
+  function syncUI() { for (const k in lbl) { $(k).value = P[k]; $(lbl[k]).textContent = P[k]; } }
+  for (const k in lbl) $(k).addEventListener('input', e => { P[k] = +e.target.value; $(lbl[k]).textContent = P[k]; markActive(); });
+  document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+    Object.assign(P, presets[b.dataset.p]); syncUI(); markActive(); $('cap').textContent = caps[b.dataset.p];
+  }));
+  syncUI(); markActive();
+
+  // ---- 소스 ----
+  let source = 'demo', img = null, stream = null, filterOn = true, facing = 'user';
+
+  // ---- 기기 성능·해상도 ----
+  const HIGH = (navigator.hardwareConcurrency || 4) >= 6 && (navigator.deviceMemory || 4) >= 4;   // 고성능 기기 여부
+  const qualMode = () => $('qual').value;
+  function camIdeal() {   // 카메라에 요청할 해상도 (기기가 지원하는 가장 가까운 값으로 열림)
+    const q = qualMode(), long = q === 'std' ? 1920 : q === 'max' ? 3840 : (HIGH ? 3840 : 1920), short = Math.round(long * 9 / 16);
+    return MOBILE ? { width: { ideal: short }, height: { ideal: long } } : { width: { ideal: long }, height: { ideal: short } };
+  }
+  function nativeSize() {
+    if (source === 'video' && vid.videoWidth) return { w: vid.videoWidth, h: vid.videoHeight };
+    if (source === 'image' && img) return { w: img.naturalWidth, h: img.naturalHeight };
+    return null;
+  }
+  function targetDims(kind) {   // 화면 비율 그대로, 원본 해상도를 넘지 않는 범위에서 저장 크기 결정
+    const q = qualMode(), asp = PW / PH;
+    const cap = kind === 'photo' ? { std: 1920, auto: HIGH ? 4096 : 3000, max: 4096 }[q] : { std: 1280, auto: HIGH ? 1920 : 1280, max: 2560 }[q];
+    const n = nativeSize(); let nl = Infinity;
+    if (n) { const sa = n.w / n.h, cw = sa > asp ? n.h * asp : n.w, ch = sa > asp ? n.h : n.w / asp; nl = Math.max(cw, ch); }
+    const L = Math.max(480, Math.min(cap, nl)), even = v => Math.max(2, Math.round(v / 2) * 2);
+    return asp >= 1 ? { w: even(L), h: even(L / asp) } : { w: even(L * asp), h: even(L) };
+  }
+  function updateQInfo() {}   // (화질 설명 문구 삭제 — 호출부 호환용)
+  vid.addEventListener('loadedmetadata', applyOrientation); vid.addEventListener('resize', applyOrientation);
+  $('qual').onchange = async () => { updateQInfo(); if (stream) { try { await startCam(facing); } catch (e) {} } };
+  updateQInfo();
+  function say(t, ms = 4000) {
+    const m = $('msg'); m.textContent = t; m.style.display = 'block';
+    clearTimeout(say.t); say.t = setTimeout(() => m.style.display = 'none', ms);
+  }
+  function stopStream() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    vid.srcObject = null; vid.removeAttribute('src');
+  }
+  async function startCam(mode) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+    stopStream();
+    const base = { ...camIdeal(), frameRate: { ideal: 30 } };
+    let s;
+    try { s = await navigator.mediaDevices.getUserMedia({ video: { ...base, facingMode: { exact: mode } }, audio: false }); }
+    catch (e) { s = await navigator.mediaDevices.getUserMedia({ video: { ...base, facingMode: { ideal: mode } }, audio: false }); }
+    stream = s; facing = mode;
+    vid.srcObject = stream; await vid.play();
+    source = 'video';
+    const st = stream.getVideoTracks()[0].getSettings();
+    $('badge').textContent = (facing === 'user' ? '📷 전면 카메라' : '📷 후면 카메라') + (st.width ? ` · ${st.width}×${st.height}` : '');
+    updateQInfo();
+  }
+  const camFail = () => say('이 환경에서는 카메라를 열 수 없어요. 파일로 열었다면 https 주소로 올려 열어 보세요. 아니면 「사진·영상 불러오기」를 이용하세요.', 6500);
+  $('camBtn').onclick = async () => { try { await startCam(facing); } catch (e) { camFail(); } };
+  $('flipBtn').onclick = async () => {
+    const next = facing === 'user' ? 'environment' : 'user';
+    try { await startCam(next); }
+    catch (e) { say('카메라를 전환할 수 없어요. (후면 카메라가 없거나 권한이 막혀 있을 수 있어요)', 5000); try { await startCam(facing); } catch (_) {} }
+  };
+  $('file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    stopStream();
+    const url = URL.createObjectURL(f);
+    if (f.type.startsWith('video')) { vid.src = url; vid.loop = true; vid.play().catch(() => {}); source = 'video'; $('badge').textContent = '🎞 ' + f.name; }
+    else { img = new Image(); img.onload = () => { source = 'image'; $('badge').textContent = '🖼 ' + f.name; applyOrientation(); }; img.src = url; }
+  };
+  $('demoBtn').onclick = () => { stopStream(); source = 'demo'; $('badge').textContent = '데모 화면'; applyOrientation(); };
+  function toggle() { filterOn = !filterOn; $('offBtn').classList.toggle('off', !filterOn); say(filterOn ? '필터 ON' : '필터 OFF (원본)', 1200); }
+  $('offBtn').onclick = toggle;
+  addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); toggle(); } });
+
+  function drawCover(c, el, w, h, mirror) {
+    const s = Math.max(W / w, H / h), dw = w * s, dh = h * s;
+    c.save(); if (mirror) { c.translate(W, 0); c.scale(-1, 1); }
+    c.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
+  }
+  // 제주 데모 장면: 하늘·한라산·파도·귤
+  function drawDemo(t) {
+    const sec = t / 1000, c = rctx;
+    let g = c.createLinearGradient(0, 0, 0, H * 0.62);
+    g.addColorStop(0, '#7fd8d6'); g.addColorStop(1, '#fff3d6');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const sx = W * 0.78, sy = H * 0.22;
+    c.fillStyle = 'rgba(255,210,63,.28)'; c.beginPath(); c.arc(sx, sy, H * 0.12, 0, 7); c.fill();
+    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(sx, sy, H * 0.07, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 3; i++) { const x = ((sec * 14 + i * W * 0.4) % (W * 1.3)) - W * 0.15, y = H * (0.12 + i * 0.07);
+      c.beginPath(); c.ellipse(x, y, W * 0.09, H * 0.025, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + W * 0.05, y - H * 0.015, W * 0.05, H * 0.02, 0, 0, 7); c.fill(); }
+    // 한라산
+    c.fillStyle = '#5f8f7a'; c.beginPath(); c.moveTo(0, H * 0.66);
+    c.bezierCurveTo(W * 0.2, H * 0.6, W * 0.28, H * 0.36, W * 0.45, H * 0.34);
+    c.bezierCurveTo(W * 0.6, H * 0.36, W * 0.75, H * 0.6, W, H * 0.66); c.lineTo(W, H * 0.7); c.lineTo(0, H * 0.7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(W * 0.45, H * 0.36, W * 0.07, H * 0.018, 0, 0, 7); c.fill();
+    // 바다
+    g = c.createLinearGradient(0, H * 0.64, 0, H); g.addColorStop(0, '#2cc0bb'); g.addColorStop(1, '#0e6e76');
+    c.fillStyle = g; c.fillRect(0, H * 0.64, W, H * 0.36);
+    c.lineWidth = Math.max(2, W / 200);
+    for (let r = 0; r < 7; r++) {
+      const y0 = H * (0.69 + r * 0.045); c.strokeStyle = `rgba(255,255,255,${0.5 - r * 0.05})`; c.beginPath();
+      for (let x = 0; x <= W; x += 12) { const y = y0 + Math.sin(x / (50 + r * 12) + sec * (1.2 + r * 0.15) + r) * (4 + r * 1.5); x ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    }
+    // 귤
+    const cx = W * 0.5 + Math.sin(sec * 0.8) * W * 0.18, cy = H * 0.78 + Math.sin(sec * 2.2) * H * 0.03, r = H * 0.1;
+    c.fillStyle = '#ff9a1f'; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(cx - r * .35, cy - r * .35, r * .25, 0, 7); c.fill();
+    c.fillStyle = '#3a9d5d'; c.beginPath(); c.ellipse(cx + r * .25, cy - r * 1.02, r * .38, r * .17, -0.5, 0, 7); c.fill();
+    c.fillStyle = '#2b2f33'; c.beginPath(); c.arc(cx - r * .3, cy - r * .05, r * .08, 0, 7); c.arc(cx + r * .3, cy - r * .05, r * .08, 0, 7); c.fill();
+    c.strokeStyle = '#2b2f33'; c.lineWidth = r * .07; c.beginPath(); c.arc(cx, cy + r * .1, r * .28, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+    c.fillStyle = '#fff'; c.font = `bold ${Math.round(H * 0.06)}px "Jua", system-ui, sans-serif`; c.textAlign = 'center';
+    c.fillText('제주 바다에 취하다', W / 2, H * 0.1);
+  }
+  function grab(t) {
+    rctx.clearRect(0, 0, W, H);
+    if (source === 'video' && vid.readyState >= 2 && vid.videoWidth) drawCover(rctx, vid, vid.videoWidth, vid.videoHeight, !!stream && facing === 'user');
+    else if (source === 'image' && img) drawCover(rctx, img, img.width, img.height, false);
+    else drawDemo(t);
+  }
+
+  // ---- 메인 루프 (시간 기반: 기기 프레임레이트와 무관하게 같은 속도) ----
+  let last = performance.now(), mode = 'live', until = 1200, blendStart = -1e9, kickDir = 1;
+  const ease = x => x * x * (3 - 2 * x);
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(50, Math.max(1, t - last)); last = t;
+    render(t, dt, false);
+  }
+  function render(t, dt, still) {
+    const sec = t / 1000;
+
+    // 슬라이더/프리셋 값이 뚝 바뀌지 않고 미끄러지듯 따라가게
+    const a = 1 - Math.exp(-dt / 220);
+    for (const k in S) S[k] += (P[k] - S[k]) * a;
+    const k = v => v / 100;
+
+    grab(t);
+    if (!filterOn) { ctx.globalAlpha = 1; ctx.drawImage(raw, 0, 0); tctx.drawImage(raw, 0, 0); return; }
+
+    // 1) 끊김: 잠깐 멈췄다가 부드럽게 섞이며 새 화면으로 넘어감 (갑자기 튀지 않음)
+    const st = k(S.stut);
+    if (st > 0.02) {
+      if (mode === 'live' && t >= until) { frozenCtx.drawImage(raw, 0, 0); mode = 'hold'; until = t + 90 + Math.random() * (110 + 420 * st); }
+      else if (mode === 'hold' && t >= until) { mode = 'live'; blendStart = t; kickDir = -kickDir; until = t + (900 + Math.random() * 2200) * (1.3 - st); }
+    } else mode = 'live';
+
+    let src = raw;
+    if (mode === 'hold') src = frozen;
+    else {
+      const b = Math.min(1, (t - blendStart) / 220);
+      if (b < 1) { sctx.globalAlpha = 1; sctx.drawImage(frozen, 0, 0); sctx.globalAlpha = ease(b); sctx.drawImage(raw, 0, 0); sctx.globalAlpha = 1; src = shown; }
+    }
+    const kick = Math.exp(-(t - blendStart) / 280);          // 새 화면으로 넘어올 때의 부드러운 출렁임
+
+    // 2) 잔상 (시간 상수 기반 → 프레임레이트와 무관)
+    const tau = 10 + 300 * k(S.trail);
+    tctx.globalAlpha = Math.max(still ? 0.55 : 0, 1 - Math.exp(-dt / tau));
+    tctx.drawImage(src, 0, 0); tctx.globalAlpha = 1;
+
+    // 3) 블러: 축소 → 확대(양선형 보간). ctx.filter 없이도 모든 브라우저(아이폰 포함)에서 동작
+    const bAmt = k(S.blur) * (0.8 + 0.25 * Math.sin(sec * 1.3));
+    const f = 1 + bAmt * 11;
+    let blurred = trail, bw = W, bh = H;
+    if (f > 1.15) {
+      bw = Math.max(8, Math.round(W / f)); bh = Math.max(8, Math.round(H / f));
+      smctx.clearRect(0, 0, bw + 2, bh + 2); smctx.drawImage(trail, 0, 0, W, H, 0, 0, bw, bh); blurred = sm;
+    }
+    const drawBlur = () => ctx.drawImage(blurred, 0, 0, bw, bh, 0, 0, W, H);
+
+    // 4) 출렁임: 서로 다른 주기의 사인파를 겹쳐 자연스러운 파도 느낌
+    const sw = k(S.sway), u = W / 800;
+    const ox = (Math.sin(sec * 1.05) * 20 + Math.sin(sec * 2.3 + 1.3) * 7) * sw * u + kick * kickDir * 10 * sw * u;
+    const oy = (Math.cos(sec * 1.35) * 13 + Math.sin(sec * 2.9) * 4) * sw * u;
+    const rot = Math.sin(sec * 0.75) * 0.035 * sw;
+    const zoom = 1.04 + 0.07 * sw + Math.sin(sec * 1.1) * 0.015 * sw;
+
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    ctx.translate(W / 2 + ox, H / 2 + oy); ctx.rotate(rot); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2);
+    ctx.globalAlpha = 1; drawBlur();
+    const d = k(S.dbl);
+    if (d > 0.01) {   // 복시: 간격이 숨 쉬듯 천천히 변함
+      const gap = (10 + 12 * Math.sin(sec * 1.1 + 1)) * d * u + 4 * d * u;
+      ctx.globalAlpha = 0.22 + 0.3 * d; ctx.translate(gap, gap * 0.25); drawBlur();
+      ctx.globalAlpha = 0.16 * d; ctx.translate(-gap * 1.8, -gap * 0.5); drawBlur();
+    }
+    ctx.restore();
+
+    // 5-a) 화이트 보정: 실내 조명의 노란기를 파란 쪽으로 상쇄 (multiply 후 밝기 보충)
+    const wb = k(S.wb);
+    if (wb > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.75 * wb; ctx.fillStyle = 'rgb(205,225,255)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.16 * wb; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    // 5-b) 살짝 뽀얀 느낌: 은은한 하이라이트 + 옅은 혈색, 과하지 않게
+    const tn = k(S.tint);
+    if (tn > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.12 * tn; ctx.fillStyle = '#fff6fa'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.2 * tn; ctx.fillStyle = `hsl(${338 + Math.sin(sec) * 6}, 85%, 78%)`; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'screen';
+      const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.9);
+      v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(1, `rgba(255,244,248,${0.22 * tn})`);
+      ctx.globalAlpha = 1; ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+  requestAnimationFrame(frame);
+
+  // ================= 촬영 · 녹화 · 저장 · 공유 =================
+  const items = [];
+  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `jeju_drunkcam_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+  function addItem(blob, kind, ext, w, h) {
+    const it = { blob, kind, w, h, name: `${stamp()}.${ext}`, url: URL.createObjectURL(blob) };
+    items.unshift(it);
+    while (items.length > 12) URL.revokeObjectURL(items.pop().url);
+    renderGallery();
+  }
+  function saveItem(it) {
+    try { const a = document.createElement('a'); a.href = it.url; a.download = it.name; document.body.appendChild(a); a.click(); a.remove();
+      say('저장을 시도했어요. 안 되면 사진은 길게 눌러 저장하거나 공유 버튼을 써 보세요.', 4500); }
+    catch (e) { say('이 환경에서는 바로 저장이 막혀 있어요. 공유 버튼이나 길게 누르기를 이용하세요.', 5000); }
+  }
+  async function shareItem(it) {
+    const file = new File([it.blob], it.name, { type: it.blob.type });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: '제주에 취하다' });
+      else if (navigator.share) { await navigator.share({ title: '제주에 취하다', text: '제주에 취한 시선으로 찍었어요 🍊' }); say('파일 공유를 지원하지 않아 저장 후 직접 보내 주세요.', 5000); }
+      else say('이 브라우저는 공유를 지원하지 않아요. 「저장」 후 직접 보내 주세요.', 5000);
+    } catch (e) { if (e && e.name !== 'AbortError') say('공유할 수 없었어요. 「저장」을 이용해 주세요.', 4500); }
+  }
+  function renderGallery() {
+    const g = $('gallery'); g.innerHTML = '';
+    $('galleryWrap').style.display = items.length ? 'block' : 'none';
+    items.forEach(it => {
+      const d = document.createElement('div'); d.className = 'item'; let m;
+      if (it.kind === 'photo') { m = document.createElement('img'); m.src = it.url; m.alt = '촬영한 사진'; }
+      else { m = document.createElement('video'); m.src = it.url; m.controls = true; m.playsInline = true; m.muted = true; m.loop = true; m.style.display = 'block'; }
+      const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = (it.kind === 'photo' ? '사진' : '영상') + (it.w ? ' ' + it.w + '×' + it.h : '');
+      const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕'; del.title = '삭제';
+      del.onclick = () => { const i = items.indexOf(it); if (i > -1) items.splice(i, 1); URL.revokeObjectURL(it.url); renderGallery(); };
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const sv = document.createElement('button'); sv.textContent = '💾 저장'; sv.onclick = () => saveItem(it);
+      const sh = document.createElement('button'); sh.textContent = '📤 공유'; sh.className = 'primary'; sh.onclick = () => shareItem(it);
+      acts.append(sv, sh); d.append(m, tag, del, acts); g.appendChild(d);
+    });
+  }
+
+  let recording = false;
+  $('snapBtn').onclick = () => {
+    const f = $('flash'); f.classList.add('go'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('go')));
+    if (!recording) { const d = targetDims('photo'); setSize(d.w, d.h); render(performance.now(), 16, true); }   // 기기에 맞는 해상도로 한 장 다시 그림
+    const w = out.width, h = out.height;
+    out.toBlob(b => {
+      if (!recording) setSize(PW, PH);
+      if (!b) { say('사진을 만들지 못했어요.', 3000); return; }
+      addItem(b, 'photo', 'jpg', w, h); say(`📸 촬영 완료! ${w}×${h} (${(w * h / 1e6).toFixed(1)}MP)`, 3000);
+    }, 'image/jpeg', 0.95);
+  };
+
+  let rec = null, chunks = [], recTimer = null, recStart = 0;
+  const pickMime = () => (window.MediaRecorder && ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))) || '';
+  $('recBtn').onclick = () => {
+    const btn = $('recBtn'), lab = $('recLabel');
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    if (!window.MediaRecorder || !out.captureStream) { say('이 브라우저는 영상 녹화를 지원하지 않아요. 사진 촬영을 이용해 주세요.', 5000); return; }
+    try {
+      const mime = pickMime(), d = targetDims('video');
+      setSize(d.w, d.h); recording = true;
+      const cs = out.captureStream(30), bps = Math.max(3e6, Math.min(25e6, Math.round(d.w * d.h * 30 * 0.1)));
+      rec = new MediaRecorder(cs, mime ? { mimeType: mime, videoBitsPerSecond: bps } : { videoBitsPerSecond: bps });
+      chunks = [];
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = () => {
+        clearInterval(recTimer); btn.classList.remove('on'); btn.textContent = '⏺'; lab.textContent = '녹화';
+        const type = rec.mimeType || mime || 'video/webm', blob = new Blob(chunks, { type });
+        cs.getTracks().forEach(t => t.stop());
+        recording = false; setSize(PW, PH);
+        if (blob.size) { addItem(blob, 'video', type.includes('mp4') ? 'mp4' : 'webm', d.w, d.h); say('🎬 녹화 완료! 아래에서 저장·공유하세요.', 3000); }
+      };
+      rec.start(250); recStart = Date.now(); btn.classList.add('on'); btn.textContent = '⏹'; lab.textContent = '0:00';
+      recTimer = setInterval(() => {
+        const s = Math.floor((Date.now() - recStart) / 1000);
+        lab.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        if (s >= 120) rec.stop();
+      }, 500);
+    } catch (e) { recording = false; setSize(PW, PH); say('녹화를 시작할 수 없었어요.', 4000); }
+  };
+})();
+</script>
+</body>
+</html>
