@@ -199,7 +199,7 @@
   // 미리보기는 가벼운 해상도로(부드러움), 저장할 때만 기기에 맞는 고해상도로 다시 그림
   const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.userAgentData && navigator.userAgentData.mobile === true)
     || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))                                   // 아이패드
-    || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 1024);        // '데스크톱 사이트' 모드 등
+    || (matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches && Math.min(screen.width, screen.height) <= 1024);        // '데스크톱 사이트' 모드 등
   // 화면 비율: PC는 가로(16:9 / 4:3), 모바일은 세로(9:16 / 3:4). 기본은 4:3
   const DIMS_P = { '4:3': [540, 720], '16:9': [405, 720] }, DIMS_L = { '4:3': [800, 600], '16:9': [960, 540] };
   let portrait = MOBILE;                                   // 모바일은 세로, PC는 가로
@@ -231,10 +231,10 @@
     updateQInfo();
   }
   document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => setAspect(b.dataset.r)));
-  // 카메라(또는 불러온 파일)가 세로 원본이면 촬영 방향도 세로로 맞춰, 가로로 잘라 내며 해상도가 줄어드는 일을 막음
+  // 촬영 방향은 기기로만 결정 (PC 가로 / 모바일 세로)
   function applyOrientation() {
     if (recording) return;
-    const n = nativeSize(), want = MOBILE || !!(n && n.h > n.w);
+    const want = MOBILE;   // PC는 카메라가 세로로 들어와도 항상 가로, 모바일은 항상 세로
     if (want !== portrait) { portrait = want; setAspect(ratio); }
   }
 
